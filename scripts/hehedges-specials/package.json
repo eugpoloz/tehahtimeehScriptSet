@@ -13,6 +13,6 @@
   },
   "dependencies": {
     "@teh/utils": "workspace:*",
-    "dialog-closedby-polyfill": "1.3.0"
+    "dialog-closedby-polyfill": "1.4.1"
   }
 }
