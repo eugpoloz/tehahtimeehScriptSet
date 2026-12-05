@@ -66,6 +66,10 @@ export const renderLocalPost = async (html, workerUrl) => {
       "commandfor"
     ]
   });
+  if (content === null) {
+    throw new Error("Could not sanitize local post HTML");
+  }
+
   for (const link of content.querySelectorAll("a[target], area[target]")) {
     link.setAttribute("rel", (link.getAttribute("rel") ?? "") + " noopener");
   }

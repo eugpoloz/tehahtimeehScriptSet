@@ -181,7 +181,7 @@ __metadata:
   resolution: "@teh/core@workspace:scripts/core"
   dependencies:
     "@teh/utils": "workspace:*"
-    interestfor: "npm:^1.0.10"
+    interestfor: "npm:^1.0.14"
   languageName: unknown
   linkType: soft
 
@@ -223,7 +223,7 @@ __metadata:
   resolution: "@teh/hehedges-specials@workspace:scripts/hehedges-specials"
   dependencies:
     "@teh/utils": "workspace:*"
-    dialog-closedby-polyfill: "npm:1.3.0"
+    dialog-closedby-polyfill: "npm:1.4.1"
   languageName: unknown
   linkType: soft
 
@@ -232,8 +232,8 @@ __metadata:
   resolution: "@teh/html-footer@workspace:scripts/html-footer"
   dependencies:
     "@teh/utils": "workspace:*"
-    dompurify: "npm:^3.4.17"
-    ses: "npm:^2.3.0"
+    dompurify: "npm:^3.5.1"
+    ses: "npm:^2.3.1"
   languageName: unknown
   linkType: soft
 
@@ -443,22 +443,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dialog-closedby-polyfill@npm:1.3.0":
-  version: 1.3.0
-  resolution: "dialog-closedby-polyfill@npm:1.3.0"
-  checksum: 10/8391558933c09ad95e020f151759c47e552d0e5aa0a29b051d5798377ded977b4c8fe464818430713b7c73fdd613ca200324f1a0fe5d7d53b638ff6972569c84
+"dialog-closedby-polyfill@npm:1.4.1":
+  version: 1.4.1
+  resolution: "dialog-closedby-polyfill@npm:1.4.1"
+  checksum: 10/a8151521f5881d2081006e67f3f64a6e9c101a78e0aef2d727e60d7b401f90f8ec7e70b1fe782e429dbc75f8b974707f1783a5ba1e6485c3d8d87dce15b14e0c
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.4.17":
-  version: 3.4.17
-  resolution: "dompurify@npm:3.4.17"
+"dompurify@npm:^3.5.1":
+  version: 3.5.1
+  resolution: "dompurify@npm:3.5.1"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10/ae03c068bd351d1201a24a9667cb302c65939f45a0c357edec8b84133108e19ac74f355c2d8b0f30baadadd7f0be2db300d269aa80d3ee15872712ca9ff4e1a8
+  checksum: 10/c992394444b553fcfbb85adeca336503d62e822d64c8b5231206367b21cd8c0679fef03fa7dea3e611fb0552ccaf4d7eb3744464107f5394ce42deaa862d4f4f
   languageName: node
   linkType: hard
 
@@ -521,10 +521,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"interestfor@npm:^1.0.10":
-  version: 1.0.10
-  resolution: "interestfor@npm:1.0.10"
-  checksum: 10/dc8c076494127fe2a3055f08f1c5b772b3474d03fa0ff43c4de8e80d2ac41fd46606f15f683956b5de0821842690320204460790d0360a9e55ea887532ee6ad4
+"interestfor@npm:^1.0.14":
+  version: 1.0.14
+  resolution: "interestfor@npm:1.0.14"
+  checksum: 10/56208a4dbf7de8c1c88c0d3f23a0f0f67168be84b8705811caf8c3495bafa7c16a86879cf053ce6573a269bb0bbde44d5a641ed8dfad38f921936c2006308789
   languageName: node
   linkType: hard
 
@@ -743,12 +743,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:^3.9.10":
-  version: 3.9.10
-  resolution: "prettier@npm:3.9.10"
+"prettier@npm:^3.10.2":
+  version: 3.10.2
+  resolution: "prettier@npm:3.10.2"
   bin:
     prettier: bin/prettier.cjs
-  checksum: 10/5d0118add4b44eb9d50c114f5c525451cc92be9da300ad0552787472535a3f23884baed3223d9b577bb7d1152eb58aeccfcc2b4541c0cf2274c0b4d328e36834
+  checksum: 10/c8fcdb1d94dcbd1c1b5a3b78b4a40ddc7b449b67859210e1b4ee4892bb50d328842f6b917ae63592bb98fb1e53a067ab27eeb77ef740e807546c00508b312111
   languageName: node
   linkType: hard
 
@@ -826,14 +826,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ses@npm:^2.3.0":
-  version: 2.3.0
-  resolution: "ses@npm:2.3.0"
+"ses@npm:^2.3.1":
+  version: 2.3.1
+  resolution: "ses@npm:2.3.1"
   dependencies:
     "@endo/cache-map": "npm:^1.1.0"
     "@endo/env-options": "npm:^1.1.11"
     "@endo/immutable-arraybuffer": "npm:^2.0.0"
-  checksum: 10/67fd3dcf5171ea64edd83e66b9f2eb4904ba56177f5f3c6beea32762cf46ea1db188a42691b1a6f747bef21b63ba30916b117feaa2f12e1e9d56636c04926297
+  checksum: 10/0bf6d7e11daa470373df5830d041bca153ffcece36020a0b5c016032e81ac0ef861df0dd50e02473357b79cc7b06850f42659226043dbd569a49b80de8a68e2b
   languageName: node
   linkType: hard
 
@@ -861,7 +861,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "tehahtimeeh-monorepo@workspace:."
   dependencies:
-    prettier: "npm:^3.9.10"
+    prettier: "npm:^3.10.2"
     typescript: "npm:^7.0.2"
     vite: "npm:^8.3.4"
   languageName: unknown
