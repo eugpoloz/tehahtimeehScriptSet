@@ -29,6 +29,9 @@ make new-script NAME=my-tool  # scaffold scripts/my-tool and install dependencie
 Load `dist/teh.core.iife.js` before other bundles. Public APIs are exposed through
 `window.teh`; see each package's README for initialization and options.
 
+The [custom profile fields editor](scripts/generate-custom-fields/README.md#options)
+supports group-1-only sections and text choices stored in HTML attributes.
+
 Configure character loading in the forum header after core:
 
 ```js

@@ -223,6 +223,12 @@ export const readInputContents = (
   valueAttribute = "",
   component
 ) => {
+  if (input.type === "text" && input.valueAttribute && !component) {
+    const attribute = input.valueAttribute;
+    const element = container?.querySelector(`[${CSS.escape(attribute)}]`);
+    return element?.getAttribute(attribute) ?? "";
+  }
+
   if (input.type === "text" && valueAttribute && !component) {
     return container?.firstElementChild?.getAttribute(valueAttribute) ?? "";
   }

@@ -155,11 +155,15 @@ const generateCustomFields = async ({
   /** @param {string} inputName */
   const getRadioName = (inputName) => `fld${fldId}_${inputName}`;
 
+  /** @type {Map<CustomFieldSection, string>} */
+  const preservedSections = new Map();
+
   const refreshCustomizationFld = () => {
     let updatedContents = "";
 
     config.forEach((section) => {
       if (!canEditSection(section)) {
+        updatedContents += preservedSections.get(section) ?? "";
         return;
       }
 
@@ -228,10 +232,6 @@ const generateCustomFields = async ({
   };
 
   config.forEach((section) => {
-    if (!canEditSection(section)) {
-      return;
-    }
-
     /** @type {Element | null} */
     let initialFldContainer = initialContainer;
     if (section.component) {
@@ -243,6 +243,16 @@ const generateCustomFields = async ({
       initialFldContainer = initialContainer.querySelector(
         `[data-custom-fld="${section.name}"]`
       );
+    }
+
+    if (!canEditSection(section)) {
+      if (initialFldContainer === initialContainer) {
+        preservedSections.set(section, formFld.value);
+      } else if (initialFldContainer) {
+        preservedSections.set(section, `${initialFldContainer.outerHTML}\n`);
+      }
+
+      return;
     }
 
     const sectionId = getSectionId(section.name);
@@ -336,7 +346,7 @@ const generateCustomFields = async ({
               section.inputs,
               optionValues
             );
-          } else if (optionValue && input.mask) {
+          } else if (optionValue && input.mask && !input.valueAttribute) {
             optionLabelHTML = input.mask(optionLabel);
           }
 

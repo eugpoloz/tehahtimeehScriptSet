@@ -25,6 +25,9 @@ Update the bundle and its editor styles together.
 Inputs support `img`, `text`, and `className`. Image inputs with `collection: true`
 get choices from `[data-collection="<input name>"]` on the collection page.
 
+Sections a user cannot edit retain their stored markup. For masked text inputs,
+`valueAttribute` restores the value from a matching descendant attribute.
+
 Load `hehedges-specials` before using `profile-icon`, `profile-plashka`, or
 `coupon-card` as a section's `component`. Components replace input `mask`
 functions. Plashka text allows text formatting but excludes images and scripts.

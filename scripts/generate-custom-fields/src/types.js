@@ -14,6 +14,7 @@
  * @property {string} name Input name; also used as `data-collection` when `collection` is `true`.
  * @property {CustomFieldInputType} type How the value is read/written into the custom field HTML.
  * @property {(value: string) => string} [mask] Wraps the value for preview / saved HTML. Ignored when the parent section uses `component`.
+ * @property {string} [valueAttribute] For masked text, restore the value from the first descendant with this attribute.
  * @property {CustomFieldOption[]} [options] Built-in radio options (defaults before collection merge).
  * @property {boolean | string} [collection] Load extra options from `[data-collection]` on the personal page. `true` uses `name`; a string sets the collection key explicitly.
  * @property {string} [maxlength] Max length for free-text inputs.
