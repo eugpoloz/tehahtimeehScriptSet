@@ -27,6 +27,7 @@ get choices from `[data-collection="<input name>"]` on the collection page.
 
 Sections a user cannot edit retain their stored markup. For masked text inputs,
 `valueAttribute` restores the value from a matching descendant attribute.
+Use `optionsClass` to add CSS classes to an input's options container.
 
 Load `hehedges-specials` before using `profile-icon`, `profile-plashka`, or
 `coupon-card` as a section's `component`. Components replace input `mask`

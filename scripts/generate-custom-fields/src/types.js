@@ -16,6 +16,7 @@
  * @property {(value: string) => string} [mask] Wraps the value for preview / saved HTML. Ignored when the parent section uses `component`.
  * @property {string} [valueAttribute] For masked text, restore the value from the first descendant with this attribute.
  * @property {CustomFieldOption[]} [options] Built-in radio options (defaults before collection merge).
+ * @property {string} [optionsClass] Additional CSS classes for the options container.
  * @property {boolean | string} [collection] Load extra options from `[data-collection]` on the personal page. `true` uses `name`; a string sets the collection key explicitly.
  * @property {string} [maxlength] Max length for free-text inputs.
  * @property {boolean} [strict] When true, hide the free-text input even for AMS (options only).

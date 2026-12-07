@@ -367,6 +367,9 @@ const generateCustomFields = async ({
         if (["icon", "plashka", "justify"].includes(input.name)) {
           optionsClass += ` teh-flds__options--${input.name}`;
         }
+        if (input.optionsClass) {
+          optionsClass += ` ${input.optionsClass}`;
+        }
 
         optionsMarkup = `<div class="relative"><div class="${optionsClass}">${optionsHTML}</div></div>`;
       }
