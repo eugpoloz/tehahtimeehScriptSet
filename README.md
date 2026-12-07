@@ -47,6 +47,16 @@ The config must be Windows-1251 JSON. The loader remembers the URL in
 `teh.charactersConfigUrl` and returns `window.characters`. Character values are
 objects; NPCs may omit `id` and DOB.
 
+### hehedges integration
+
+Trace `scripts/<package>/` → `dist/teh.<package>.iife.js` → initialization in
+`hehedges-backups/{forms,pages,posts}/`. The footer loads `html-footer` directly
+and starts the vault through `hehedges-specials` using `teh.characterVaultConfig`
+from the header.
+
+See "CSS and markup" in `hehedges-backups/README.md` for styles and live asset
+version checks.
+
 ## Post HTML
 
 The HTML footer accepts group IDs in `fullAccessGroupId` for unrestricted access and `scopedAccessGroupId`
