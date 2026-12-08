@@ -1,212 +1,224 @@
 import { handleError } from "@teh/utils";
 
-const PREFERENCE_KEY = "tehShowNewMsg";
+const PREFERENCE_KEY = "tehShowNewMsgGuest";
+const FORUM_KEY = "tehNewMsg";
 const CONTROL_ID = "show-new-msg-link";
 const DATA_KEY = "teh-new-msg";
 const ULINKS = "#pun-ulinks ul";
 
 const NEW_MSG_MODULE_NAME = "html-header/addNewMsgLink";
 
-/** @returns {string} */
-export const newMsgLinkControlMarkup = () => `
+/** @type {MutationObserver | undefined} */
+let linkObserver;
+
+/** @param {number[]} newMsgDisabledProfileIds @returns {string} */
+export const newMsgLinkControlMarkup = (newMsgDisabledProfileIds) => {
+  if (isGuest() || isNewMsgDisabledProfile(newMsgDisabledProfileIds)) {
+    return "";
+  }
+
+  return `
   <section class="theme flex flex-col flex-nowrap gap-xs">
     <label class="theme__label flex items-center gap-xs" for="${CONTROL_ID}">
       <input type="checkbox" id="${CONTROL_ID}" disabled>
       <span>«Новые сообщения»</span>
     </label>
   </section>`;
+};
 
 /** @param {boolean} enabled */
 const updateNewMsgLink = (enabled) => {
+  linkObserver?.disconnect();
   const ulinks = document.querySelector(ULINKS);
-  const link = ulinks?.querySelector(`[data-${DATA_KEY}]`);
+  if (!ulinks) {
+    if (enabled) {
+      linkObserver = new MutationObserver(() => {
+        if (document.querySelector(ULINKS)) {
+          updateNewMsgLink(true);
+        }
+      });
+      linkObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    }
 
+    return;
+  }
+
+  const link = ulinks.querySelector(`[data-${DATA_KEY}]`);
   if (!enabled) {
     link?.remove();
     return;
   }
 
   if (!link) {
-    ulinks?.insertAdjacentHTML(
+    ulinks.insertAdjacentHTML(
       "afterbegin",
       `<li class="item1" data-${DATA_KEY}><a href="/search.php?action=show_new">Новые сообщения</a></li>`
     );
   }
 };
 
-/** @param {boolean} enabled */
-const saveLocalPreference = (enabled) => {
+/** @param {string} key @param {boolean} [enabled] @returns {boolean} */
+const localPreference = (key, enabled) => {
   try {
-    localStorage.setItem(PREFERENCE_KEY, String(enabled));
-  } catch (e) {
-    handleError("newMsg/storage", e);
-  }
-};
+    if (enabled !== undefined) {
+      localStorage.setItem(key, String(enabled));
+      return enabled;
+    }
 
-/** @returns {boolean} */
-const getLocalPreference = () => {
-  try {
-    return localStorage.getItem(PREFERENCE_KEY) === "true";
-  } catch (e) {
-    handleError("newMsg/storage", e);
-
+    return localStorage.getItem(key) === "true";
+  } catch (error) {
+    handleError("newMsg/storage", error);
     return false;
   }
 };
 
-/** @param {Event} event */
-const applyPreference = async (event) => {
-  if (!(event.currentTarget instanceof HTMLInputElement)) {
-    return;
+/** @returns {string} */
+const getLocalKey = () => {
+  if (isGuest()) {
+    return PREFERENCE_KEY;
   }
 
-  const { checked } = event.currentTarget;
-
-  try {
-    updateNewMsgLink(checked);
-
-    if (event.isTrusted) {
-      saveLocalPreference(checked);
-      await saveMybbPreference(checked);
-    }
-  } catch (e) {
-    handleError(NEW_MSG_MODULE_NAME, e);
-  }
+  return `tehShowNewMsgCache_${window.UserID}`;
 };
 
-/** @param {boolean} enabled */
-const saveMybbPreference = async (enabled) => {
-  const token = window.ForumAPITicket;
+/** @returns {boolean} */
+const isGuest = () => Number(window.GroupID) === 3;
 
-  if (!token) {
-    return;
-  }
-
-  try {
-    const response = await fetch("/api.php", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        method: "storage.set",
-        token,
-        key: PREFERENCE_KEY,
-        value: String(enabled)
-      })
-    });
-    if (!response.ok) {
-      throw new Error(`MyBB storage request failed: ${response.status}`);
-    }
-  } catch (e) {
-    handleError(NEW_MSG_MODULE_NAME, e);
-  }
-};
-
-/** @returns {Promise<boolean>} */
-const getMybbPreference = async () => {
-  const token = window.ForumAPITicket;
-
-  if (token) {
-    try {
-      const query = new URLSearchParams({
-        method: "storage.get",
-        token,
-        key: PREFERENCE_KEY
-      });
-      const response = await fetch(`/api.php?${query}`);
-      if (!response.ok) {
-        throw new Error(`MyBB storage request failed: ${response.status}`);
-      }
-
-      /** @type {{ response?: { storage?: { data?: Record<string, unknown> } } }} */
-      const result = await response.json();
-      return result.response?.storage?.data?.[PREFERENCE_KEY] === "true";
-    } catch (e) {
-      handleError(NEW_MSG_MODULE_NAME, e);
-    }
-  }
-
-  return getLocalPreference();
-};
+/** @param {number[]} newMsgDisabledProfileIds @returns {boolean} */
+const isNewMsgDisabledProfile = (newMsgDisabledProfileIds) =>
+  newMsgDisabledProfileIds.includes(Number(window.UserID));
 
 /**
- * Restores the saved preference and updates the new message link.
- *
+ * @param {"get" | "set" | "delete"} action
+ * @returns {Promise<boolean>}
+ */
+const requestPreference = async (action) => {
+  const token = window.ForumAPITicket;
+  if (!token) {
+    throw new Error("Forum API ticket is unavailable.");
+  }
+
+  const body = new URLSearchParams({
+    method: `storage.${action}`,
+    token,
+    key: FORUM_KEY,
+    format: "json",
+    charset: "utf-8"
+  });
+  if (action === "set") {
+    body.set("value", "true");
+  }
+
+  const response = await fetch("/api.php", { method: "POST", body });
+  if (!response.ok) {
+    throw new Error(`Forum storage request failed: ${response.status}`);
+  }
+
+  /** @type {{error?: {code?: string | number, message?: string}, response?: string | {storage?: {data?: Record<string, unknown>}}}} */
+  const result = await response.json();
+  if (result.error) {
+    if (
+      (action === "get" || action === "delete") &&
+      String(result.error.code) === "404"
+    ) {
+      return false;
+    }
+
+    throw new Error(`Forum storage error: ${result.error.code}`);
+  }
+
+  if (action !== "get") {
+    if (result.response !== "1") {
+      throw new Error("Forum storage did not confirm the update.");
+    }
+
+    return false;
+  }
+
+  if (
+    !result.response ||
+    typeof result.response !== "object" ||
+    !result.response.storage?.data
+  ) {
+    throw new Error("Invalid forum storage response.");
+  }
+
+  const stored = result.response.storage.data[FORUM_KEY];
+  if (typeof stored !== "string") {
+    throw new Error("Invalid new message preferences.");
+  }
+
+  return stored === "true";
+};
+
+/** Connects the new message preference control.
+ * @param {number[]} newMsgDisabledProfileIds
  * @returns {Promise<void>}
  */
-export const syncAddNewMsgLinkControl = async () => {
+export const initializeAddNewMsgLinkControl = async (
+  newMsgDisabledProfileIds
+) => {
   const control = document.getElementById(CONTROL_ID);
+  if (
+    !(control instanceof HTMLInputElement) ||
+    control.onchange ||
+    isGuest() ||
+    isNewMsgDisabledProfile(newMsgDisabledProfileIds)
+  ) {
+    return;
+  }
 
-  try {
-    const localPreference = getLocalPreference();
-    const preference = localPreference || (await getMybbPreference());
+  const cacheKey = getLocalKey();
+  let current = localPreference(cacheKey);
+  control.checked = current;
 
-    if (control instanceof HTMLInputElement) {
-      control.checked = preference;
-      control.dispatchEvent(new Event("change", { bubbles: true }));
-    } else {
-      updateNewMsgLink(preference);
-    }
+  /** @param {boolean} enabled */
+  const apply = (enabled) => {
+    current = enabled;
+    control.checked = enabled;
+    localPreference(cacheKey, enabled);
+    updateNewMsgLink(enabled);
+  };
 
-    saveLocalPreference(preference);
+  control.onchange = async () => {
+    const enabled = control.checked;
+    control.disabled = true;
+    try {
+      if (enabled) {
+        await requestPreference("set");
+      } else {
+        await requestPreference("delete");
+      }
 
-    if (localPreference) {
-      await saveMybbPreference(preference);
-    }
-  } catch (e) {
-    handleError("html-header/changeVisuals", e);
-  } finally {
-    if (control instanceof HTMLInputElement) {
+      apply(enabled);
+    } catch (error) {
+      control.checked = current;
+      handleError(NEW_MSG_MODULE_NAME, error);
+    } finally {
       control.disabled = false;
     }
-  }
-};
-
-/**
- * Connects the new message link preference control to its change handler.
- *
- * @returns {void}
- */
-export const initializeAddNewMsgLinkControl = () => {
-  const control = document.getElementById(CONTROL_ID);
-  if (!(control instanceof HTMLInputElement)) {
-    return;
-  }
+  };
 
   try {
-    /** @param {Event} event */
-    const handleChange = async (event) => {
-      await applyPreference(event);
-    };
-    control.addEventListener("change", handleChange);
-
-    syncAddNewMsgLinkControl();
-  } catch (e) {
-    handleError("html-header/changeVisuals", e);
+    apply(await requestPreference("get"));
+  } catch (error) {
+    handleError(NEW_MSG_MODULE_NAME, error);
+  } finally {
+    control.disabled = false;
   }
 };
 
-/** Adds the locally enabled link as soon as its navigation list exists. */
-export const restoreNewMsgLink = () => {
-  if (!getLocalPreference()) {
-    return;
-  }
-
-  if (document.querySelector(ULINKS)) {
+/** Restores the cached link while the forum preference loads.
+ * @param {number[]} newMsgDisabledProfileIds
+ */
+export const restoreNewMsgLink = (newMsgDisabledProfileIds) => {
+  if (
+    !isNewMsgDisabledProfile(newMsgDisabledProfileIds) &&
+    localPreference(getLocalKey())
+  ) {
     updateNewMsgLink(true);
-    return;
   }
-
-  const observer = new MutationObserver(() => {
-    if (!document.querySelector(ULINKS)) {
-      return;
-    }
-
-    updateNewMsgLink(true);
-    observer.disconnect();
-  });
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-  });
 };

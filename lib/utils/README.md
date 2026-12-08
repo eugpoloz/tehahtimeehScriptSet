@@ -48,3 +48,8 @@ them into HTML.
 
 `suggestCollectionAddress(name)` derives the default forum vault page handle
 used by character acceptance and store gift delivery.
+
+## Shared forum storage
+
+`FORUM_SHARED_APP_ID` identifies the shared forum storage namespace. Use unique
+ASCII keys of up to 24 characters. Guest writes are permitted by the API.

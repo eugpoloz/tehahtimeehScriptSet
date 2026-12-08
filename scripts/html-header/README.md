@@ -29,11 +29,15 @@ Installs fonts and custom tags. Pass `{ fonts, tags }` to override the defaults.
 ## Visuals
 
 ```js
-teh.changeVisuals();
+teh.changeVisuals({ newMsgDisabledProfileIds: [2, 6, 32] });
 ```
 
 Adds font-size and theme controls to `#pun-navlinks ul` and restores saved
 settings. Font sizing requires `#pun`. Theme choices are light, dark, or system;
 the document root's `data-theme` exposes the resolved `light` or `dark` theme.
+
+The «Новые сообщения» toggle is off by default and saved per profile.
+It is hidden for guests and profile IDs in
+`newMsgDisabledProfileIds` (empty by default).
 
 Icon attribution: [LICENSE](../../LICENSE).

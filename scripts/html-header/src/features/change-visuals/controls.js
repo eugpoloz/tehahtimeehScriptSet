@@ -2,7 +2,8 @@ import { fontSizeControlsMarkup } from "./font-size";
 import { newMsgLinkControlMarkup } from "./add-new-msg-link";
 import { themeControlsMarkup } from "./theme";
 
-const VISUAL_CONTROLS_HTML = `
+/** @param {number[]} newMsgDisabledProfileIds */
+const visualControlsMarkup = (newMsgDisabledProfileIds) => `
   <li class="flex items-center shrink-0 grow-0 ms-auto" id="visual-controls">
     <button class="button-icon theme__toggle flex flex-col flex-nowrap items-center justify-center" type="button" popovertarget="theme-settings-popover" aria-haspopup="dialog">
       <span class="sr-only" id="theme-settings-title">Настройки отображения</span>
@@ -13,16 +14,17 @@ const VISUAL_CONTROLS_HTML = `
     <div class="theme__menu popover-custom popover-panel popover-panel--rounded" id="theme-settings-popover" popover="auto" role="dialog" aria-labelledby="theme-settings-title">
       ${fontSizeControlsMarkup()}
       ${themeControlsMarkup()}
-      ${newMsgLinkControlMarkup()}
+      ${newMsgLinkControlMarkup(newMsgDisabledProfileIds)}
     </div>
   </li>`;
 
 /**
  * Adds the visual controls to the forum navigation.
  *
+ * @param {number[]} newMsgDisabledProfileIds
  * @returns {boolean} Whether the controls are available.
  */
-export const insertVisualControls = () => {
+export const insertVisualControls = (newMsgDisabledProfileIds) => {
   if (document.getElementById("visual-controls")) {
     return true;
   }
@@ -32,7 +34,10 @@ export const insertVisualControls = () => {
     return false;
   }
 
-  navLinks.insertAdjacentHTML("beforeend", VISUAL_CONTROLS_HTML);
+  navLinks.insertAdjacentHTML(
+    "beforeend",
+    visualControlsMarkup(newMsgDisabledProfileIds)
+  );
 
   return true;
 };

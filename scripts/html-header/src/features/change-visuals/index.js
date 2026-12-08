@@ -8,17 +8,19 @@ import {
 } from "./add-new-msg-link";
 import { initializeThemeControls, restoreTheme } from "./theme";
 
-/** Inserts and connects controls after the page DOM is available. */
-const initializeVisualControls = () => {
+/** Inserts and connects controls after the page DOM is available.
+ * @param {number[]} newMsgDisabledProfileIds
+ */
+const initializeVisualControls = (newMsgDisabledProfileIds) => {
   try {
-    const controlsAvailable = insertVisualControls();
+    const controlsAvailable = insertVisualControls(newMsgDisabledProfileIds);
     if (!controlsAvailable) {
       return;
     }
 
     initializeFontSizeControls();
     initializeThemeControls();
-    initializeAddNewMsgLinkControl();
+    initializeAddNewMsgLinkControl(newMsgDisabledProfileIds);
   } catch (e) {
     handleError("html-header/changeVisuals", e);
   }
@@ -28,23 +30,27 @@ const initializeVisualControls = () => {
  * Adds visual controls, restores saved settings, and connects their event
  * handlers.
  *
+ * @param {{ newMsgDisabledProfileIds?: number[] }} [options]
  * @returns {void}
  */
-const changeVisuals = () => {
+const changeVisuals = (options = {}) => {
+  const newMsgDisabledProfileIds = options.newMsgDisabledProfileIds ?? [];
   try {
     restoreFontSize();
     restoreTheme();
-    restoreNewMsgLink();
+    restoreNewMsgLink(newMsgDisabledProfileIds);
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initializeVisualControls, {
-        once: true
-      });
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => initializeVisualControls(newMsgDisabledProfileIds),
+        { once: true }
+      );
 
       return;
     }
 
-    initializeVisualControls();
+    initializeVisualControls(newMsgDisabledProfileIds);
   } catch (e) {
     handleError("html-header/changeVisuals", e);
   }
