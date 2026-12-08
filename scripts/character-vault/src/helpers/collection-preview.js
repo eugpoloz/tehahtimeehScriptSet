@@ -17,6 +17,28 @@ const watchSize = (target, update) => {
   observer.observe(target);
 };
 
+/** Measure wrapped rows whose items have different intrinsic widths.
+ * @param {HTMLElement} target
+ * @param {number} rows
+ */
+const wrappedLimit = (target, rows) => {
+  const items = Array.from(target.children);
+  items.forEach((item) => item.removeAttribute("hidden"));
+  /** @type {number | undefined} */
+  let previousTop;
+  let row = 0;
+  const limit = items.findIndex((item) => {
+    const top = item.getBoundingClientRect().top;
+    if (top !== previousTop) {
+      previousTop = top;
+      row++;
+    }
+
+    return row > rows;
+  });
+  return limit < 0 ? items.length : limit;
+};
+
 /**
  * @param {HTMLElement} target
  * @param {HTMLElement} count
@@ -35,14 +57,22 @@ export const initCollectionPreview = (target, count, button, rows) => {
       expanded = false;
     }
 
-    const tracks = getComputedStyle(target).gridTemplateColumns;
+    const style = getComputedStyle(target);
+    const wrapped = style.display === "flex";
+    const tracks = style.gridTemplateColumns;
     // An unstyled or hidden vault can report an unresolved track list.
     const columns = tracks
       .split(/\s+/)
       .filter((track) => /^\d+(?:\.\d+)?px$/.test(track)).length;
     const total = target.childElementCount;
-    const limit = columns ? Math.min(rows * columns, total) : total;
+    let limit = total;
+    if (wrapped) {
+      limit = wrappedLimit(target, rows);
+    } else if (columns) {
+      limit = Math.min(rows * columns, total);
+    }
     if (
+      !wrapped &&
       !reset &&
       previous?.limit === limit &&
       previous.total === total &&
@@ -71,6 +101,9 @@ export const initCollectionPreview = (target, count, button, rows) => {
     expanded = !expanded;
     update();
   });
+  if (target.dataset.vault === "ornament") {
+    target.addEventListener("load", () => update(), true);
+  }
   watchSize(target, update);
   return update;
 };

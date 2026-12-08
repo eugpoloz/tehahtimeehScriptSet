@@ -64,14 +64,20 @@ export const vaultMarkup = (isDirectPage, showCharacterSelector, id) => `
       <div id="${id}-coupons" class="coupons flex flex-wrap content-start items-start gap-xs" data-vault="coupon" role="region" aria-labelledby="${id}-coupons-heading"></div>
     </section>
     <div class="showcase">
-      <section class="plashkas min-w-0 empty" hidden>
+      <section class="plashkas empty" hidden>
         ${collectionHeading(`${id}-plashkas`, "плашки", "plashka")}
         <ul id="${id}-plashkas" class="collection" data-vault="plashka"></ul>
       </section>
-      <section class="icons min-w-0 empty" hidden>
-        ${collectionHeading(`${id}-icons`, "иконки", "icon")}
-        <ul id="${id}-icons" class="collection" data-vault="icon"></ul>
-      </section>
+      <div class="showcase-sidebar">
+        <section class="icons empty" hidden>
+          ${collectionHeading(`${id}-icons`, "иконки", "icon")}
+          <ul id="${id}-icons" class="collection" data-vault="icon"></ul>
+        </section>
+        <section class="ornaments empty" hidden>
+          ${collectionHeading(`${id}-ornaments`, "декор", "ornament")}
+          <ul id="${id}-ornaments" class="collection" data-vault="ornament"></ul>
+        </section>
+      </div>
     </div>
   </article>
   <section class="gifts empty" aria-labelledby="${id}-gifts-heading" hidden>
@@ -91,14 +97,24 @@ export const adminActionMarkup = (
 /** @param {string} icon */
 export const iconMarkup = (icon) =>
   getImageUrl(icon)
-    ? `<li class="min-w-0"><profile-icon src="${escapeHtml(icon)}"></profile-icon></li>`
+    ? `<li><profile-icon src="${escapeHtml(icon)}"></profile-icon></li>`
     : "";
 
 /** @param {string} plashka */
 export const plashkaMarkup = (plashka) =>
   getImageUrl(plashka)
-    ? `<li class="min-w-0"><profile-plashka class="plashka" src="${escapeHtml(plashka)}"></profile-plashka></li>`
+    ? `<li><profile-plashka class="plashka" src="${escapeHtml(plashka)}"></profile-plashka></li>`
     : "";
+
+/** @param {string} ornament */
+export const ornamentMarkup = (ornament) => {
+  const url = getImageUrl(ornament);
+  if (!url) {
+    return "";
+  }
+
+  return `<li class="ornament-tile"><img src="${escapeHtml(url)}" alt=""></li>`;
+};
 
 /** @param {string} coupon */
 export const couponMarkup = (coupon) =>

@@ -9,6 +9,8 @@ teh.generateCustomFields();
 Styles use `teh-flds*` classes in `hehedges-backups/styles/style_cs.css`.
 Update the bundle and its editor styles together.
 
+The `profile-ornament` component saves its image URL on a decorative span and paints the artwork as a background.
+
 ## Options
 
 | Option             | Purpose                                                                           |

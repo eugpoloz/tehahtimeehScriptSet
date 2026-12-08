@@ -4,7 +4,12 @@
  * @typedef {import("../types.js").CustomFieldInput} CustomFieldInput
  */
 
-import { escapeHtml, getImageUrl, getUnproxiedImageUrl } from "@teh/utils";
+import {
+  escapeHtml,
+  getImageUrl,
+  getUnproxiedImageUrl,
+  profileOrnamentMarkup
+} from "@teh/utils";
 
 const PLASHKA_TAGS = new Set(["a", "br", "em", "p", "span", "strong"]);
 const COUPON_TAGS = new Set([
@@ -130,6 +135,8 @@ export const componentMarkup = (component, inputs, values) => {
   const textValue = getInputValue(inputs, values, "text");
 
   switch (component) {
+    case "profile-ornament":
+      return profileOrnamentMarkup(imageUrl);
     case "profile-icon":
       return imageUrl
         ? `<profile-icon src="${escapeHtml(imageUrl)}"></profile-icon>`
@@ -235,6 +242,13 @@ export const readInputContents = (
 
   switch (input.type) {
     case "img":
+      if (
+        component === "profile-ornament" &&
+        container?.hasAttribute("data-src")
+      ) {
+        return container.getAttribute("data-src") ?? "";
+      }
+
       return getImgSrc(container, proxy);
     case "text":
       if (component === "coupon-card") {

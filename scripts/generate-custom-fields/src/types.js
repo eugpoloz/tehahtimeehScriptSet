@@ -23,7 +23,7 @@
  */
 
 /**
- * @typedef {"profile-icon" | "profile-plashka" | "coupon-card"} CustomFieldComponent
+ * @typedef {"profile-ornament" | "profile-icon" | "profile-plashka" | "coupon-card"} CustomFieldComponent
  */
 
 /**

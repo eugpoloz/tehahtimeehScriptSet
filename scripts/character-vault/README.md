@@ -23,6 +23,8 @@ teh.loadCharacterVault({
 Mark direct vault pages with `[data-character-vault-page]`; the loader handles
 assets and initialization.
 
+Profile ornaments use one image URL per line inside `<div hidden data-collection="ornament">`. The collection displays each ornament as a static artwork tile.
+
 Coupons use one nonempty line per item, with optional quantity and reusable status:
 
 ```text

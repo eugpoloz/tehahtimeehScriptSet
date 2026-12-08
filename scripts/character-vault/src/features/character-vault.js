@@ -20,6 +20,7 @@ import {
   filtersMarkup,
   giftMarkup,
   iconMarkup,
+  ornamentMarkup,
   plashkaMarkup,
   vaultMarkup
 } from "../helpers/markup.js";
@@ -145,10 +146,11 @@ const characterVault = async (root = null) => {
   }
 
   const sharedGrids = [
-    { key: "icon", markup: iconMarkup },
-    { key: "plashka", markup: plashkaMarkup }
+    { key: "icon", markup: iconMarkup, rows: 2 },
+    { key: "plashka", markup: plashkaMarkup, rows: 3 },
+    { key: "ornament", markup: ornamentMarkup, rows: 1 }
   ];
-  for (const { key, markup } of sharedGrids) {
+  for (const { key, markup, rows } of sharedGrids) {
     const target = getTarget(root, key);
     if (!target) {
       continue;
@@ -156,7 +158,7 @@ const characterVault = async (root = null) => {
 
     target.innerHTML = parseCollection(root, key).map(markup).join("");
     updateCollectionVisibility(target);
-    initPreview(key, target, 2)?.();
+    initPreview(key, target, rows)?.();
   }
 
   const readCharParam = () => {

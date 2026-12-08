@@ -59,6 +59,10 @@ https://cdn.imgchest.com/files/dd7a83b76718.png
 <!-- / СТОП ПЛАШКИ -->
 </div>
 
+<div hidden data-collection="ornament">
+<!-- ДЕКОР ПРОФИЛЯ, ПО ОДНОЙ ССЫЛКЕ НА СТРОКУ -->
+</div>
+
 <div hidden data-collection="gift">
 <!-- ПОДАРКИ ОСНОВНОГО ПРОФИЛЯ, КАЖДЫЙ — НА СВОЕЙ СТРОКЕ -->
 

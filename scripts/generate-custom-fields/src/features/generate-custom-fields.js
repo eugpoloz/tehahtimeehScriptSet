@@ -1,4 +1,4 @@
-import { handleLogs } from "@teh/utils";
+import { escapeHtml, getImageUrl, handleLogs } from "@teh/utils";
 import { hasProfile, isProperWindow, isAMS } from "@teh/utils";
 import { CUSTOMFLDS_MODULE_NAME } from "../constants";
 import {
@@ -291,11 +291,22 @@ const generateCustomFields = async ({
         return null;
       }
 
-      previewContainer.innerHTML = componentMarkup(
+      const markup = componentMarkup(
         section.component,
         section.inputs,
         componentValues
       );
+      if (section.component === "profile-ornament") {
+        const imageInput = section.inputs.find((input) => input.type === "img");
+        const url = getImageUrl(
+          componentValues.get(imageInput?.name ?? "") ?? ""
+        );
+        previewContainer.innerHTML = url
+          ? `<img class="ornament-preview" src="${escapeHtml(url)}" alt="Выбранный декор профиля">`
+          : "";
+      } else {
+        previewContainer.innerHTML = markup;
+      }
       return previewContainer.firstElementChild;
     };
 
@@ -340,19 +351,29 @@ const generateCustomFields = async ({
 
           const optionValues = new Map([[input.name, optionValue]]);
           let optionLabelHTML = optionLabel;
+          if (section.component === "profile-ornament" && !optionValue) {
+            optionLabelHTML = `<span class="ornament-tile flex items-center justify-center">${optionLabel}</span>`;
+          }
           if (section.component && input.type === "img" && optionValue) {
-            optionLabelHTML = componentMarkup(
-              section.component,
-              section.inputs,
-              optionValues
-            );
+            if (section.component === "profile-ornament") {
+              const url = getImageUrl(optionValue);
+              optionLabelHTML = url
+                ? `<span class="ornament-tile"><img src="${escapeHtml(url)}" alt=""></span>`
+                : "";
+            } else {
+              optionLabelHTML = componentMarkup(
+                section.component,
+                section.inputs,
+                optionValues
+              );
+            }
           } else if (optionValue && input.mask && !input.valueAttribute) {
             optionLabelHTML = input.mask(optionLabel);
           }
 
           optionsHTML += `<label class="teh-flds__choice flex gap-xs">
             <span class="teh-flds__content"${dataAttr}>${optionLabelHTML}</span>
-            <input type="radio" class="teh-flds__radio" data-flds-role="option" name="${radioName}" value="${optionValue}"/>
+            <input type="radio" class="teh-flds__radio" data-flds-role="option" name="${radioName}" value="${escapeHtml(optionValue)}"/>
           </label>`;
         });
       }
@@ -366,6 +387,9 @@ const generateCustomFields = async ({
         let optionsClass = "teh-flds__options scrollable";
         if (["icon", "plashka", "justify"].includes(input.name)) {
           optionsClass += ` teh-flds__options--${input.name}`;
+        }
+        if (section.component === "profile-ornament") {
+          optionsClass += " teh-flds__options--ornament";
         }
         if (input.optionsClass) {
           optionsClass += ` ${input.optionsClass}`;
