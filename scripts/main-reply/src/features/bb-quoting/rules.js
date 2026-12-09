@@ -73,6 +73,9 @@ export const forumRules = [
       if (element.classList.contains("coupon--reusable")) {
         metadata += " | reusable";
       }
+      if (element.classList.contains("coupon--festive")) {
+        metadata += " | festive";
+      }
 
       return content + metadata;
     }

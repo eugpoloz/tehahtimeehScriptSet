@@ -25,7 +25,7 @@ assets and initialization.
 
 Profile ornaments use one image URL per line inside `<div hidden data-collection="ornament">`. The collection displays each ornament as a static artwork tile.
 
-Coupons use one nonempty line per item, with optional quantity and reusable status:
+Coupons use one nonempty line per item, with optional quantity and reusable or festive status:
 
 ```text
 <div data-collection="coupon">
@@ -33,6 +33,7 @@ Coupons use one nonempty line per item, with optional quantity and reusable stat
   Купон на скидку | 3
   Многоразовый купон | reusable
   Многоразовый купон | 3 | reusable
+  Праздничный купон | festive
 </div>
 ```
 

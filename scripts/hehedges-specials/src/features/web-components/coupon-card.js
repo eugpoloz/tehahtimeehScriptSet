@@ -1,10 +1,11 @@
 const TRAILING_METADATA =
-  /\s*\|\s*(?:(?<quantity>[1-9]\d*)\s*\|\s*(?<reusable>reusable)\s*|(?<quantityOnly>[1-9]\d*)\s*|(?<reusableOnly>reusable)\s*)$/i;
+  /\s*\|\s*(?:(?<quantity>[1-9]\d*)\s*\|\s*(?<variant>reusable|festive)\s*|(?<quantityOnly>[1-9]\d*)\s*|(?<variantOnly>reusable|festive)\s*)$/i;
 
 /**
  * @typedef {object} CouponMetadata
  * @property {number} quantity
  * @property {boolean} reusable
+ * @property {boolean} festive
  */
 
 /**
@@ -27,7 +28,7 @@ const stripTrailingMetadata = (root) => {
   const source = textNodes.map((textNode) => textNode.data).join("");
   const match = source.match(TRAILING_METADATA);
   if (!match) {
-    return { quantity: 1, reusable: false };
+    return { quantity: 1, reusable: false, festive: false };
   }
 
   const quantity = Number(match.groups?.quantity ?? match.groups?.quantityOnly);
@@ -49,7 +50,7 @@ const stripTrailingMetadata = (root) => {
 
   const endNode = textNodes[textNodes.length - 1];
   if (!startNode || !endNode) {
-    return { quantity: 1, reusable: false };
+    return { quantity: 1, reusable: false, festive: false };
   }
 
   const range = document.createRange();
@@ -59,7 +60,12 @@ const stripTrailingMetadata = (root) => {
 
   return {
     quantity: Number.isSafeInteger(quantity) ? quantity : 1,
-    reusable: Boolean(match.groups?.reusable ?? match.groups?.reusableOnly)
+    reusable:
+      (match.groups?.variant ?? match.groups?.variantOnly)?.toLowerCase() ===
+      "reusable",
+    festive:
+      (match.groups?.variant ?? match.groups?.variantOnly)?.toLowerCase() ===
+      "festive"
   };
 };
 
@@ -107,7 +113,7 @@ class CouponCard extends HTMLElement {
       return;
     }
 
-    const { quantity, reusable } = stripTrailingMetadata(this);
+    const { quantity, reusable, festive } = stripTrailingMetadata(this);
     const contentNodes = Array.from(this.childNodes);
     const quantityMarkup =
       quantity > 1
@@ -127,6 +133,7 @@ class CouponCard extends HTMLElement {
     content.append(...contentNodes);
     this.classList.add("coupon");
     this.classList.toggle("coupon--reusable", reusable);
+    this.classList.toggle("coupon--festive", festive);
     this.replaceChildren(fragment);
     this._rendered = true;
     this._observer?.disconnect();

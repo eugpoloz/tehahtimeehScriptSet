@@ -23,7 +23,8 @@ HTTP(S) URLs. Plashka text is centered; use `justify-start` or `justify-end` to 
 Both load images through the DuckDuckGo image proxy.
 
 `coupon-card` preserves rich markup and accepts trailing `| N`, `| reusable`, or
-`| N | reusable`. It displays a coupon without changing the character's collection.
+`| N | reusable`, `| festive`, or `| N | festive`. It displays a coupon without changing
+the character's collection.
 
 ## Random quote
 
