@@ -25,7 +25,9 @@ export function bbParameter(value) {
  * @returns {string}
  */
 export function convertPost(post, selection, customRules = []) {
-  const rules = [...customRules, ...forumRules];
+  const rules = customRules.length
+    ? [...customRules, ...forumRules]
+    : forumRules;
   /** @type {WeakMap<Element, boolean>} */
   const visibilityChecks = new WeakMap();
 
@@ -45,10 +47,14 @@ export function convertPost(post, selection, customRules = []) {
       return false;
     }
 
+    if (element.matches(".hvmask, [hidden]")) {
+      visibilityChecks.set(element, true);
+      return true;
+    }
+
     const style = window.getComputedStyle(element);
     const parent = element.parentElement;
     const isHidden =
-      element.matches(".hvmask, [hidden]") ||
       style.display === "none" ||
       style.visibility === "hidden" ||
       style.visibility === "collapse" ||
@@ -165,6 +171,10 @@ export function convertPost(post, selection, customRules = []) {
       const content = children(body).trim();
 
       if (!content) {
+        if (selection) {
+          return children(node);
+        }
+
         return "";
       }
 
@@ -186,6 +196,10 @@ export function convertPost(post, selection, customRules = []) {
     if (node.matches(".code-box")) {
       const pre = node.querySelector(".blockcode .scrollbox pre");
       const text = pre ? children(pre) : "";
+      if (!text && selection) {
+        return children(node);
+      }
+
       return text ? `[code]${text}[/code]` : "";
     }
 
@@ -200,6 +214,10 @@ export function convertPost(post, selection, customRules = []) {
       if (body) {
         const content = children(body).trim();
         if (!content) {
+          if (selection) {
+            return children(node);
+          }
+
           return "";
         }
 
