@@ -26,8 +26,7 @@ prefix and wrap adjacent pickers in `.pickers` for the responsive grid.
 with a unique group `name`. Consumers populate `[data-profile-picker-options]`,
 handle `[data-profile-picker-option]` changes, update `[data-profile-picker-value]`,
 and close the popover. `[data-profile-picker]` exposes the consumer `key`.
-The store and shared character form use these helpers; styles live in
-`hehedges-backups/styles/style_cs.css`.
+The store and shared character form use these helpers.
 
 ## Character config
 

@@ -14,8 +14,7 @@ await teh.acceptNewFullCharacter({
 ```
 
 `forumId` is required. Defaults: `npcTopicId: 30`, `characterGroupId: 5`,
-`acceptedForumId: 11`. Use `stylesUrl` for an extra stylesheet; the forum's form
-styles live in `hehedges-backups/styles/style_cs.css`.
+`acceptedForumId: 11`. Use `stylesUrl` for an extra stylesheet.
 Set `excludedTopicId` to hide «Принять» on a specific topic in the application forum.
 
 ## Acceptance

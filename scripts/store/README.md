@@ -1,7 +1,6 @@
 # Store
 
-Catalog and cart controls for the store markup in
-`hehedges-backups/posts/5805_store.txt`.
+Catalog and cart controls for the forum store.
 
 Load core and configure [character loading](../../README.md#forum-setup) first.
 The bundle initializes the first matching store automatically; call `teh.store()`
@@ -22,8 +21,6 @@ form in the cart. Other products use the regular cart. Use `data-output="image"`
 field with a preview in a regular cart row. For prepared profile assets, put
 `data-profile-type="icon"` or `data-profile-type="plashka"` on the same
 `<pre>` to use the matching preview. Checkout includes the image URL as a link.
-
-Styles: `hehedges-backups/styles/style_cs.css`.
 
 Profile selectors use the shared picker markup in `@teh/utils`, also used by the
 character form.

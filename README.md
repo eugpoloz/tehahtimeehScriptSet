@@ -52,13 +52,10 @@ objects; NPCs may omit `id` and DOB.
 
 ### hehedges integration
 
-Trace `scripts/<package>/` → `dist/teh.<package>.iife.js` → initialization in
-`hehedges-backups/{forms,pages,posts}/`. The footer loads `html-footer` directly
-and starts the vault through `hehedges-specials` using `teh.characterVaultConfig`
-from the header.
-
-See "CSS and markup" in `hehedges-backups/README.md` for styles and live asset
-version checks.
+Scripts in `scripts/<package>/` build to `dist/teh.<package>.iife.js` and are
+initialized in the forum markup. The footer loads `html-footer` directly and starts
+the vault through `hehedges-specials` using `teh.characterVaultConfig` from the
+header.
 
 ## Post HTML
 
