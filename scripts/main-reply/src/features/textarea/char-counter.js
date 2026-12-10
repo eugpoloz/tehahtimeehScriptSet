@@ -7,59 +7,55 @@ export default function countCharacters(counterText = "Знаков в сооб�
 
   if (typeof FORUM.editor === "object") {
     const textarea = document.getElementById("main-reply");
+    if (!(textarea instanceof HTMLTextAreaElement)) {
+      return;
+    }
+
+    const editorField = textarea.closest(".areafield");
+    if (!editorField) {
+      return;
+    }
+
+    editorField.insertAdjacentHTML("afterend", html);
+
+    const counter = document.querySelector(`#${counterId} [data-reply-count]`);
+    if (!counter) {
+      return;
+    }
 
     /** @param {string} value */
-    function updateCharCounter(value) {
-      const { length } = value;
-
-      const counter = document.querySelector(
-        `#${counterId} [data-reply-count]`
-      );
-      if (counter) {
-        counter.textContent = length.toString();
-      }
-    }
-
-    /** @param {Event} event */
-    const updateFromEvent = (event) => {
-      if (event.target instanceof HTMLTextAreaElement) {
-        updateCharCounter(event.target.value);
+    const updateCharCounter = (value) => {
+      const count = value.length.toString();
+      if (counter.textContent !== count) {
+        counter.textContent = count;
       }
     };
-    const debouncedUpdate = debounce(updateFromEvent, 15);
 
-    if (textarea instanceof HTMLTextAreaElement) {
-      const editorField = textarea.closest(".areafield");
-      if (!editorField) {
-        return;
+    const debouncedUpdate = debounce(
+      () => updateCharCounter(textarea.value),
+      75,
+      { maxWait: 150 }
+    );
+
+    if (typeof FORUM.topic === "object") {
+      const id = window.location.search.substr(4);
+      const savedPost = localStorage.getItem(`topic${id}`);
+      if (savedPost !== null && savedPost !== undefined) {
+        updateCharCounter(savedPost);
       }
-
-      editorField.insertAdjacentHTML("afterend", html);
-
-      if (typeof FORUM.topic === "object") {
-        const id = window.location.search.substr(4);
-        const savedPost = localStorage.getItem(`topic${id}`);
-
-        if (savedPost !== null && savedPost !== undefined) {
-          updateCharCounter(savedPost);
-        }
-      }
-
-      [
-        "focus",
-        "blur",
-        "keypress",
-        "keyup",
-        "keydown",
-        "change",
-        "cut",
-        "paste",
-        "input",
-        "selectionchange",
-        "propertychange"
-      ].forEach((event) => {
-        textarea.addEventListener(event, debouncedUpdate);
-      });
     }
+
+    [
+      "focus",
+      "blur",
+      "keyup",
+      "change",
+      "cut",
+      "paste",
+      "input",
+      "selectionchange"
+    ].forEach((event) => {
+      textarea.addEventListener(event, debouncedUpdate);
+    });
   }
 }

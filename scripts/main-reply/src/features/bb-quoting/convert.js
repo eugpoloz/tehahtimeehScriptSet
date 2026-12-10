@@ -25,30 +25,37 @@ export function bbParameter(value) {
  * @returns {string}
  */
 export function convertPost(post, selection, customRules = []) {
+  const rules = [...customRules, ...forumRules];
+  /** @type {WeakMap<Element, boolean>} */
+  const visibilityChecks = new WeakMap();
+
   /** @param {Node} node */
   function selected(node) {
     return !selection || selection.intersectsNode(node);
   }
 
-  /** @param {Element} element */
+  /** @param {Element} element @returns {boolean} */
   function hidden(element) {
-    /** @type {Element | null} */
-    let current = element;
-    while (current && post.contains(current)) {
-      const style = window.getComputedStyle(current);
-      if (
-        current.matches(".hvmask, [hidden]") ||
-        style.display === "none" ||
-        style.visibility === "hidden" ||
-        style.visibility === "collapse"
-      ) {
-        return true;
-      }
-
-      current = current.parentElement;
+    const cached = visibilityChecks.get(element);
+    if (cached !== undefined) {
+      return cached;
     }
 
-    return false;
+    if (!post.contains(element)) {
+      return false;
+    }
+
+    const style = window.getComputedStyle(element);
+    const parent = element.parentElement;
+    const isHidden =
+      element.matches(".hvmask, [hidden]") ||
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.visibility === "collapse" ||
+      (element !== post && parent !== null && hidden(parent));
+
+    visibilityChecks.set(element, isHidden);
+    return isHidden;
   }
 
   /** @param {Node} node */
@@ -96,9 +103,7 @@ export function convertPost(post, selection, customRules = []) {
     }
 
     const tag = node.tagName.toLowerCase();
-    const rule = [...customRules, ...forumRules].find((entry) =>
-      node.matches(entry.selector)
-    );
+    const rule = rules.find((entry) => node.matches(entry.selector));
     if (rule && /^[a-z][a-z0-9_-]*$/i.test(rule.tag)) {
       let value;
       if (typeof rule.parameter === "function") {
