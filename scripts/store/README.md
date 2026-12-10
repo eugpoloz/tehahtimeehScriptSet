@@ -22,5 +22,9 @@ field with a preview in a regular cart row. For prepared profile assets, put
 `data-profile-type="icon"` or `data-profile-type="plashka"` on the same
 `<pre>` to use the matching preview. Checkout includes the image URL as a link.
 
+For FC reservation templates, set `data-output="profile-code"` on the `<pre>`. At
+checkout, a final `— @name` is converted to a profile link when the forum
+finds that user; unresolved names stay as entered.
+
 Profile selectors use the shared picker markup in `@teh/utils`, also used by the
 character form.

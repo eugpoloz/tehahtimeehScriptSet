@@ -81,6 +81,7 @@ interface TehNamespace {
   ) => import("./scripts/admin-actions/src/features/character-form.js").CharacterFormController;
   adminActionsScriptUrl?: string;
   loadCharacters?: (url?: string) => Promise<CharactersConfig>;
+  resolveProfile?: (value: string) => Promise<string>;
   charactersConfigUrl?: string;
   charactersPromise?: Promise<CharactersConfig>;
   [key: string]: unknown;

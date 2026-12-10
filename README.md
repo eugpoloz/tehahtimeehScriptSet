@@ -50,6 +50,11 @@ The config must be Windows-1251 JSON. The loader remembers the URL in
 `teh.charactersConfigUrl` and returns `window.characters`. Character values are
 objects; NPCs may omit `id` and DOB.
 
+`teh.resolveProfile(value)` resolves an `@username` to a profile BBCode link.
+The current user’s login uses their existing profile ID without an API request.
+It returns the original value when it is not a mention, no matching account is
+found, the lookup fails, or the five-second timeout expires.
+
 ### hehedges integration
 
 Scripts in `scripts/<package>/` build to `dist/teh.<package>.iife.js` and are

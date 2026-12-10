@@ -572,8 +572,8 @@ const store = () => {
     return parts.join(" + ");
   };
 
-  /** @param {StoreGroup} group @param {string} blockBreak */
-  const getGroupPayload = (group, blockBreak) => {
+  /** @param {StoreGroup} group @param {string} blockBreak @param {Map<StoreCartItem, string>} resolved */
+  const getGroupPayload = (group, blockBreak, resolved) => {
     /** @type {string[]} */
     const textValues = [];
     /** @type {string[]} */
@@ -587,11 +587,14 @@ const store = () => {
         return;
       }
 
-      const value = item.fieldValue?.trim() ?? "";
+      const value = resolved.get(item) ?? item.fieldValue?.trim() ?? "";
       if (!value) {
         return;
       }
-      if (item.field.output === "code") {
+      if (
+        item.field.output === "code" ||
+        item.field.output === "profile-code"
+      ) {
         codeValues.push(value);
         return;
       }
@@ -612,12 +615,12 @@ const store = () => {
     return parts.join("\n\n");
   };
 
-  /** @param {StoreGroup} group @param {string} blockBreak */
-  const getGroupOrderBlock = (group, blockBreak) => {
+  /** @param {StoreGroup} group @param {string} blockBreak @param {Map<StoreCartItem, string>} resolved */
+  const getGroupOrderBlock = (group, blockBreak, resolved) => {
     const quantity =
       group.items.length > 1 ? ` (${group.items.length} шт.)` : "";
     const title = `[b]${group.name}[/b]${quantity} — ${getGroupPaymentSummary(group) || "0 [coin]"}`;
-    const payload = getGroupPayload(group, blockBreak);
+    const payload = getGroupPayload(group, blockBreak, resolved);
     if (!payload) {
       return title;
     }
@@ -628,7 +631,8 @@ const store = () => {
     return title + separator + payload;
   };
 
-  const buildCheckoutText = () => {
+  /** @param {Map<StoreCartItem, string>} [resolved] */
+  const buildCheckoutText = (resolved = new Map()) => {
     if ((!cartItems.length && !giftCount()) || hasIncompleteOrder()) {
       return "";
     }
@@ -677,7 +681,7 @@ const store = () => {
     return [
       cartItems.length ? recipientLine : "",
       groups.length &&
-        `[block=tab][quote]${blockBreak}${groups.map((group) => getGroupOrderBlock(group, blockBreak)).join(`${blockBreak.repeat(2)}[hr]${blockBreak.repeat(2)}`)}${blockBreak}[/quote][/block]`,
+        `[block=tab][quote]${blockBreak}${groups.map((group) => getGroupOrderBlock(group, blockBreak, resolved)).join(`${blockBreak.repeat(2)}[hr]${blockBreak.repeat(2)}`)}${blockBreak}[/quote][/block]`,
       giftBlock,
       `[b]Итого списать:[/b]${blockBreak}[ul]${blockBreak}${deductionLines.join("\n") || "0 [coin]"}${blockBreak}[/ul]`,
       payerLine
@@ -1090,8 +1094,35 @@ const store = () => {
     renderCart();
   };
 
-  const checkoutCart = () => {
-    const text = buildCheckoutText();
+  /** @param {string} value */
+  const resolveReservationProfile = async (value) => {
+    const match = value.match(/(—\s*)@([^\n]+)\s*$/);
+    if (!match) {
+      return value;
+    }
+
+    const resolveProfile = window.teh?.resolveProfile;
+    if (typeof resolveProfile !== "function") {
+      return value;
+    }
+
+    const mention = `@${match[2].trim()}`;
+    const profile = await resolveProfile(mention);
+    if (profile === mention) {
+      return value;
+    }
+
+    return value.replace(match[0], `${match[1]}${profile}`);
+  };
+
+  let checkingOut = false;
+
+  const checkoutCart = async () => {
+    if (checkingOut) {
+      return;
+    }
+
+    let text = buildCheckoutText();
     if (!text) {
       return;
     }
@@ -1099,6 +1130,29 @@ const store = () => {
     const mainReply = document.querySelector("#main-reply");
     if (!(mainReply instanceof HTMLTextAreaElement)) {
       setCartStatus("Не найдено поле для ответа.");
+      return;
+    }
+
+    const initialReply = mainReply.value;
+    checkingOut = true;
+    cart.inert = true;
+    const items = cartItems.filter(
+      (item) => item.field?.output === "profile-code" && item.fieldValue
+    );
+    const values = await Promise.all(
+      items.map((item) =>
+        resolveReservationProfile(item.fieldValue?.trim() ?? "")
+      )
+    );
+    const resolved = new Map(items.map((item, index) => [item, values[index]]));
+    text = buildCheckoutText(resolved);
+    cart.inert = false;
+    checkingOut = false;
+
+    if (mainReply.value !== initialReply) {
+      setCartStatus(
+        "Текст ответа изменился. Проверьте его и попробуйте снова."
+      );
       return;
     }
 
@@ -1115,10 +1169,16 @@ const store = () => {
       cart.showModal();
     }
 
-    if (!open && cart.open) {
+    if (!open && cart.open && !checkingOut) {
       cart.close();
     }
   };
+
+  cart.addEventListener("cancel", (event) => {
+    if (checkingOut) {
+      event.preventDefault();
+    }
+  });
 
   cart.addEventListener("close", () => {
     hideCartConfirmations();

@@ -11,6 +11,7 @@ import { version } from "../package.json";
 import init from "./features/init";
 import gnu from "./features/gnu-terry-pratchett";
 import loadWhen from "./features/load-when";
+import resolveProfile from "./features/resolve-profile";
 import { popoverHintPolyfill } from "./polyfills/popover-hint";
 import { loadCharacters } from "@teh/utils";
 
@@ -20,4 +21,4 @@ gnu();
 popoverHintPolyfill();
 init();
 
-export { init, loadCharacters, loadWhen, version };
+export { init, loadCharacters, loadWhen, resolveProfile, version };
