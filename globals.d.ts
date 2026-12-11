@@ -74,6 +74,8 @@ interface TehNamespace {
   acceptNewFullCharacter?: (
     config: import("./scripts/admin-actions/src/features/accept-new-full-character.js").AcceptNewFullCharacterConfig
   ) => Promise<void>;
+  initNpcAcceptance?: (config?: { stylesUrl?: string }) => Promise<void>;
+  initEventRewards?: () => Promise<void>;
   getCharacterFormMarkup?: () => string;
   initCharacterForm?: (
     form: HTMLFormElement,

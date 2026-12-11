@@ -6,7 +6,6 @@ import {
 } from "../helpers/character-data";
 import { getPostId } from "../helpers/parse-character-application";
 import { getCharacterAcceptance } from "./character-acceptance";
-import { acceptNewNpcCharacter } from "./accept-new-npc-character";
 import { saveCharacterConfig } from "./save-character-config";
 import { updateCharacterCollection } from "./update-character-collection";
 import {
@@ -15,19 +14,18 @@ import {
 } from "./update-character-profile";
 import { postAcceptanceLetter } from "./post-acceptance-letter";
 import { moveAcceptedTopic } from "./move-accepted-topic";
-import { escapeHtml } from "@teh/utils";
+import { escapeHtml, handleError } from "@teh/utils";
 
 /**
  * @typedef {object} AcceptNewFullCharacterConfig
  * @property {string} [stylesUrl] Optional extra stylesheet; form styles are included in style_cs.css.
  * @property {number} forumId Regular-character application forum.
  * @property {number} [excludedTopicId] Topic in the application forum that should not show «Принять».
- * @property {number} [npcTopicId] Defaults to 30.
  * @property {number} [characterGroupId] Defaults to 5.
  * @property {number} [acceptedForumId] Defaults to 11.
  */
 
-const getTopicId = () => {
+export const getTopicId = () => {
   const currentId = parsePositiveId(
     new URL(location.href).searchParams.get("id")
   );
@@ -47,7 +45,7 @@ const getTopicId = () => {
   );
 };
 
-/** Initialize regular/NPC controls explicitly; importing the bundle starts nothing. @param {AcceptNewFullCharacterConfig} config */
+/** Initialize regular character controls explicitly; importing the bundle starts nothing. @param {AcceptNewFullCharacterConfig} config */
 const acceptNewFullCharacter = async (config) => {
   if (
     isAcceptanceWorker() ||
@@ -64,9 +62,6 @@ const acceptNewFullCharacter = async (config) => {
     (config.excludedTopicId !== undefined &&
       (typeof config.excludedTopicId !== "number" ||
         parsePositiveId(config.excludedTopicId) === null)) ||
-    (config.npcTopicId !== undefined &&
-      (typeof config.npcTopicId !== "number" ||
-        parsePositiveId(config.npcTopicId) === null)) ||
     (config.characterGroupId !== undefined &&
       (typeof config.characterGroupId !== "number" ||
         parsePositiveId(config.characterGroupId) === null)) ||
@@ -79,7 +74,6 @@ const acceptNewFullCharacter = async (config) => {
     return;
   }
 
-  const npcTopicId = config.npcTopicId ?? 30;
   const topicId = getTopicId();
   if (topicId === null) {
     return;
@@ -88,19 +82,11 @@ const acceptNewFullCharacter = async (config) => {
   try {
     const acceptedForumId = config.acceptedForumId ?? 11;
     const isApplication = Number(FORUM.topic.forum_id) === config.forumId;
-    if (
-      isApplication &&
-      topicId === config.excludedTopicId &&
-      topicId !== npcTopicId
-    ) {
+    if (isApplication && topicId === config.excludedTopicId) {
       return;
     }
 
-    if (
-      topicId !== npcTopicId &&
-      !isApplication &&
-      Number(FORUM.topic.forum_id) !== acceptedForumId
-    ) {
+    if (!isApplication && Number(FORUM.topic.forum_id) !== acceptedForumId) {
       return;
     }
 
@@ -109,11 +95,6 @@ const acceptNewFullCharacter = async (config) => {
     }
 
     const acceptance = await getCharacterAcceptance(config);
-    if (topicId === npcTopicId) {
-      await acceptNewNpcCharacter(acceptance, topicId);
-      return;
-    }
-
     const controls = document.querySelector(
       isApplication ? "#topic-modmenu .container" : "#pun-main > h1"
     );
@@ -203,7 +184,7 @@ const acceptNewFullCharacter = async (config) => {
           }
         );
       } catch (error) {
-        console.error("[teh/accept-character]", error);
+        handleError("admin-actions/acceptCharacter", error);
         alert(
           error instanceof Error ? error.message : "Не удалось открыть анкету."
         );
@@ -220,7 +201,7 @@ const acceptNewFullCharacter = async (config) => {
         "beforeend",
         `<p role="alert">${escapeHtml(message)}</p>`
       );
-    console.error("[teh/accept-character]", error);
+    handleError("admin-actions/acceptCharacter", error);
   }
 };
 

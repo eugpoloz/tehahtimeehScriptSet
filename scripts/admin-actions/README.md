@@ -8,20 +8,19 @@ load `dist/teh.admin-actions.iife.js`. Initialize after the topic DOM is ready:
 ```js
 await teh.acceptNewFullCharacter({
   forumId: 10,
-  excludedTopicId: 15,
-  npcTopicId: 30
+  excludedTopicId: 15
 });
 ```
 
-`forumId` is required. Defaults: `npcTopicId: 30`, `characterGroupId: 5`,
+`forumId` is required. Defaults: `characterGroupId: 5`,
 `acceptedForumId: 11`. Use `stylesUrl` for an extra stylesheet.
 Set `excludedTopicId` to hide «Принять» on a specific topic in the application forum.
 
 ## Acceptance
 
 Group-1 administrators with verified admin access get «Принять» in the application
-forum's moderation menu container and «Добавить NPC» on NPC posts except the
-opening post. Review the prefilled form, then press «Принять» to open the progress
+forum's moderation menu container. NPC topics initialized as described below show
+«Добавить NPC» on posts except the opening post. Review the prefilled form, then press «Принять» to open the progress
 overlay. Parsing errors appear in red; drafts survive closing the dialog.
 
 Regular acceptance saves the config, prepares the collection, assigns the group,
@@ -70,6 +69,36 @@ If the message is unconfirmed, open the linked topic and check it. Only when it 
 absent, select «Проверил тему: сообщение не опубликовано…» and continue to permit
 resending. Edited/deleted messages or multiple matches require manual review.
 
+## NPC topics
+
+Add the following to the opening post of each NPC topic. It initializes NPC
+controls on that topic without configuring a topic ID. If the topic is in the
+application forum, set `excludedTopicId` in the regular acceptance configuration
+to avoid also showing «Принять».
+
+```html
+<span hidden data-admin-actions="npc"></span>
+```
+
+The forum footer must load admin-actions. Markers in the opening post work
+regardless of whether the post or the bundle loads first, including when a marker
+is added later. Controls appear only on pages where the opening post is present.
+`teh.initNpcAcceptance({ stylesUrl })` remains available for an extra stylesheet.
+
+## Event rewards
+
+In the opening post, wrap each choice in `data-reward`. Put an icon and plashka
+in one wrapper for a set; use `data-coins="7"` for coins. A coupon's `|2` sets
+its maximum quantity. Add this marker to the opening post:
+
+```html
+<span hidden data-admin-actions="event-rewards"></span>
+```
+
+The admin selects rewards on a participant's post. The script updates the main
+collection and marks the post «Выдано». If marking fails, retry in the same
+browser; the selected rewards will be restored.
+
 ## Shared character form
 
 The bundle also exposes the form used by acceptance and the character editor:
@@ -117,4 +146,4 @@ and is omitted when empty.
 Upload the bundle and set `teh.adminActionsScriptUrl` to its versioned forumstatic
 URL in the header after core. The character editor uses this URL to load the form
 API. The forum footer loads it for administrators on topic pages and initializes
-forum 10/topic 30. Bump `?v=` for subsequent builds.
+regular character acceptance. Bump `?v=` for subsequent builds.

@@ -1,7 +1,13 @@
+import { handleError } from "@teh/utils";
+import { addPostActionButton } from "../helpers/post-action-button";
 import { findCharacterByApplication } from "../helpers/character-data";
 import { readJournal } from "../helpers/acceptance-journal";
 import { getPostId } from "../helpers/parse-character-application";
 import { saveCharacterConfig } from "./save-character-config";
+import { getTopicId } from "./accept-new-full-character";
+import { getCharacterAcceptance } from "./character-acceptance";
+import { isAcceptanceWorker } from "../helpers/iframe";
+import { isUserAdmin, isUserAdminByGroup } from "../helpers/is-admin";
 /** @typedef {import('./character-acceptance').CharacterAcceptance} CharacterAcceptance */
 /** @typedef {import('../helpers/character-data').AcceptanceSource} AcceptanceSource */
 
@@ -37,7 +43,7 @@ export const acceptNewNpcCharacter = async (acceptance, topicId) => {
     if (
       postId === null ||
       postId === openingId ||
-      post.querySelector("[data-accept-npc]")
+      post.querySelector('[data-admin-action="npc"]')
     ) {
       continue;
     }
@@ -47,16 +53,7 @@ export const acceptNewNpcCharacter = async (acceptance, topicId) => {
       continue;
     }
 
-    const markup = `<li class="pl-accept-npc"><button type="button" class="button" data-accept-npc>Добавить NPC</button></li>`;
-    const deleteLink = links.querySelector(".pl-delete");
-    if (deleteLink) {
-      deleteLink.insertAdjacentHTML("beforebegin", markup);
-    } else {
-      links.insertAdjacentHTML("beforeend", markup);
-    }
-    const button = /** @type {HTMLButtonElement} */ (
-      post.querySelector("[data-accept-npc]")
-    );
+    const button = addPostActionButton(links, "npc", "Добавить NPC");
     const source = /** @type {AcceptanceSource} */ ({
       mode: "npc",
       topicId,
@@ -78,7 +75,7 @@ export const acceptNewNpcCharacter = async (acceptance, topicId) => {
           updateButtons
         );
       } catch (error) {
-        console.error("[teh/accept-npc]", error);
+        handleError("admin-actions/acceptNpc", error);
         alert(
           error instanceof Error
             ? error.message
@@ -89,3 +86,27 @@ export const acceptNewNpcCharacter = async (acceptance, topicId) => {
   }
   updateButtons();
 };
+
+/** Initialize NPC controls from the topic's opening post. @param {{stylesUrl?: string}} [config] */
+const initNpcAcceptance = async (config = {}) => {
+  if (
+    isAcceptanceWorker() ||
+    !isUserAdminByGroup() ||
+    typeof FORUM === "undefined" ||
+    !FORUM.topic ||
+    (config.stylesUrl !== undefined &&
+      (typeof config.stylesUrl !== "string" || !config.stylesUrl.trim()))
+  ) {
+    return;
+  }
+
+  const topicId = getTopicId();
+  if (topicId === null || !(await isUserAdmin())) {
+    return;
+  }
+
+  const acceptance = await getCharacterAcceptance(config);
+  await acceptNewNpcCharacter(acceptance, topicId);
+};
+
+export default initNpcAcceptance;
