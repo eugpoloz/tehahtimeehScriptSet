@@ -36,6 +36,19 @@ These instructions apply throughout `tehahtimeehScriptSet`.
   hooks or required DOM relationships, never CSS selectors.
 - Preserve Russian user-facing text unless copy changes are requested.
 
+## Forum automation
+
+- **Always submit forum writes through native forms in hidden, same-origin
+  iframes**, including retries. Reuse the existing iframe helper. Never fall
+  back to top-level submissions, `fetch`, or custom encoding.
+- Read fresh source, verify the destination and change only the intended
+  fragment. Preserve surrounding markup, whitespace, comments and item variants.
+- For multi-step writes, save the intended changes before submitting. Verify
+  each step against fresh forum state. Resume only unfinished work. Respect
+  write intervals and retry only after confirming the original state still
+  holds. Stop for manual review on conflicts.
+- Add queues, fallbacks or compatibility paths only for a demonstrated need.
+
 ## Editing, building, and validation
 
 - For each code-changing step, run `make typecheck` and the appropriate build:
