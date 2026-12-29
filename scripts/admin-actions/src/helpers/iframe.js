@@ -1,3 +1,5 @@
+import { sleep } from "@teh/utils";
+
 export const WORKER_NAME = "character-acceptance-worker";
 const TIMEOUT_MS = 45000;
 
@@ -38,15 +40,22 @@ export const getSubmitter = (form, name) => {
   return /** @type {HTMLInputElement} */ (submitter);
 };
 
-/** A same-origin transport; it never decides which forum action to perform. */
-export const createIframe = () => {
+/**
+ * Use the native forum forms. Reward edits can proceed once the DOM is ready.
+ * @param {{waitForImages?: boolean, requestInterval?: number}} [options]
+ */
+export const createIframe = ({
+  waitForImages = true,
+  requestInterval = 0
+} = {}) => {
   document.body.insertAdjacentHTML(
     "beforeend",
     `<iframe name="${WORKER_NAME}" title="Сохранение персонажа" hidden></iframe>`
   );
   const frame = /** @type {HTMLIFrameElement} */ (
-    document.querySelector(`iframe[name="${WORKER_NAME}"]`)
+    document.body.lastElementChild
   );
+  let nextRequest = 0;
   const getDocument = () => {
     try {
       const doc = frame.contentDocument;
@@ -60,20 +69,51 @@ export const createIframe = () => {
     throw new Error("Не удалось открыть страницу. Проверьте доступ к админке.");
   };
   /** @param {() => void} action @returns {Promise<Document>} */
-  const waitForLoad = (action) =>
-    new Promise((resolve, reject) => {
+  const waitForLoad = async (action) => {
+    const delay = nextRequest - Date.now();
+    if (delay > 0) {
+      await sleep(delay);
+    }
+    nextRequest = Date.now() + requestInterval;
+    const previous = frame.contentDocument;
+    return new Promise((resolve, reject) => {
       const cleanup = () => {
         clearTimeout(timer);
+        clearInterval(poll);
         frame.removeEventListener("load", onLoad);
         frame.removeEventListener("error", onError);
       };
       const onLoad = () => {
         try {
-          if (frame.contentDocument?.URL === "about:blank") {
+          if (
+            frame.contentDocument === previous ||
+            frame.contentDocument?.URL === "about:blank"
+          ) {
             return;
           }
 
           const doc = getDocument();
+          if (!waitForImages) {
+            const navigation =
+              /** @type {PerformanceNavigationTiming | undefined} */ (
+                doc.defaultView?.performance.getEntriesByType("navigation")[0]
+              );
+            if (
+              doc.readyState !== "complete" &&
+              !navigation?.domContentLoadedEventEnd
+            ) {
+              return;
+            }
+
+            if (
+              navigation?.responseStatus === 429 ||
+              (navigation?.responseStatus || 0) >= 500
+            ) {
+              throw new Error(
+                "Форум не ответил. Проверьте, сохранились ли изменения, и попробуйте ещё раз."
+              );
+            }
+          }
           cleanup();
           resolve(doc);
         } catch (error) {
@@ -85,6 +125,7 @@ export const createIframe = () => {
         cleanup();
         reject(new Error("Не удалось загрузить страницу в iframe."));
       };
+      const poll = waitForImages ? undefined : window.setInterval(onLoad, 50);
       const timer = setTimeout(() => {
         cleanup();
         reject(
@@ -102,6 +143,7 @@ export const createIframe = () => {
         reject(error);
       }
     });
+  };
   /** @param {string | URL} address */
   const load = (address) => {
     const url = new URL(address, window.location.href);
@@ -120,7 +162,10 @@ export const createIframe = () => {
    * @param {Record<string, string | null>} [values]
    */
   const submit = async (form, submitter, values = {}) => {
-    const action = new URL(form.action, form.ownerDocument.URL);
+    const action = new URL(
+      submitter.hasAttribute("formaction") ? submitter.formAction : form.action,
+      form.ownerDocument.URL
+    );
     if (
       action.origin !== window.location.origin ||
       form.ownerDocument !== getDocument()
@@ -130,7 +175,9 @@ export const createIframe = () => {
       );
     }
 
-    form.target = WORKER_NAME;
+    // The form belongs to this iframe, even if another worker has the same name.
+    form.target = "_self";
+    submitter.formTarget = "_self";
     /** @param {FormDataEvent} event */
     const setValues = (event) => {
       for (const [name, value] of Object.entries(values)) {
@@ -150,6 +197,6 @@ export const createIframe = () => {
       form.removeEventListener("formdata", setValues);
     }
   };
-  return { load, submit };
+  return { load, submit, close: () => frame.remove() };
 };
 /** @typedef {ReturnType<typeof createIframe>} AcceptanceIframe */

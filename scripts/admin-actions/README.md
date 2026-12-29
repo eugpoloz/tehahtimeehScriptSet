@@ -95,9 +95,11 @@ its maximum quantity. Add this marker to the opening post:
 <span hidden data-admin-actions="event-rewards"></span>
 ```
 
-The admin selects rewards on a participant's post. The script updates the main
-collection and marks the post «Выдано». If marking fails, retry in the same
-browser; the selected rewards will be restored.
+The admin selects rewards on a participant's post. The script checks the post,
+updates the main collection and verifies the saved collection before marking
+the post «Выдано». An existing icon or plashka stops the whole selection.
+If marking fails, retry in the same browser to restore the selection. If the
+post or collection has changed unexpectedly, review both manually.
 
 ## Shared character form
 

@@ -1,13 +1,12 @@
-import { WORKER_NAME, getField, getForm, getSubmitter } from "./iframe";
+import { sleep } from "@teh/utils";
+import { createIframe, getField, getForm, getSubmitter } from "./iframe";
 
 /** @typedef {{kind: 'icon' | 'plashka' | 'coupon' | 'coins', value: string, quantity: number}} EventReward */
 
 /** @param {string} html */
-const label = (html) =>
-  new DOMParser()
-    .parseFromString(html, "text/html")
-    .body.textContent.trim()
-    .replace(/\s+/g, " ");
+const parse = (html) => new DOMParser().parseFromString(html, "text/html").body;
+/** @param {string} html */
+const label = (html) => parse(html).textContent.trim().replace(/\s+/g, " ");
 
 /** Apply selected rewards to the source of one existing personal page. @param {string} content @param {EventReward[]} rewards */
 export const addEventRewards = (content, rewards) => {
@@ -30,7 +29,7 @@ export const addEventRewards = (content, rewards) => {
         amount[0],
         `${amount[1]}${Number(amount[2]) + Number(reward.value)}${amount[3]}`
       );
-      content = content.replace(block, updated);
+      content = content.replace(block, () => updated);
       continue;
     }
 
@@ -41,9 +40,7 @@ export const addEventRewards = (content, rewards) => {
     ];
     const matches = blocks.filter(
       ([html]) =>
-        new DOMParser()
-          .parseFromString(html, "text/html")
-          .body.firstElementChild?.getAttribute("data-collection") ===
+        parse(html).firstElementChild?.getAttribute("data-collection") ===
         reward.kind
     );
     if (matches.length !== 1) {
@@ -77,10 +74,19 @@ export const addEventRewards = (content, rewards) => {
         );
       }
       if (found) {
-        content = content.replace(block, updated);
+        content = content.replace(block, () => updated);
         continue;
       }
     }
+    if (
+      reward.kind !== "coupon" &&
+      parse(block)
+        .textContent.split(/\r?\n/)
+        .some((line) => line.trim() === reward.value)
+    ) {
+      throw new Error("Такая награда уже есть. Проверьте коллекцию вручную.");
+    }
+
     const value =
       reward.kind === "coupon" && reward.quantity > 1
         ? reward.value.replace(
@@ -94,9 +100,9 @@ export const addEventRewards = (content, rewards) => {
       (comment) => `${value}\n\n${comment}`
     );
     if (updated === block) {
-      updated = block.replace(/<\/div>\s*$/i, `${value}\n</div>`);
+      updated = block.replace(/<\/div>\s*$/i, () => `${value}\n</div>`);
     }
-    content = content.replace(block, updated);
+    content = content.replace(block, () => updated);
   }
   return content;
 };
@@ -140,9 +146,12 @@ export const readEventRewardMarkup = (element) => {
       coupon.querySelector(":scope > .coupon__quantity")?.textContent || "1",
       10
     );
-    const variant = coupon.classList.contains("coupon--reusable")
-      ? "|reusable"
-      : "";
+    let variant = "";
+    if (coupon.classList.contains("coupon--reusable")) {
+      variant = "|reusable";
+    } else if (coupon.classList.contains("coupon--festive")) {
+      variant = "|festive";
+    }
     rewards.push({
       kind: "coupon",
       value: content.innerHTML + variant,
@@ -155,118 +164,8 @@ export const readEventRewardMarkup = (element) => {
   return { rewards, couponMax };
 };
 
-/** Navigate the forum forms without waiting for unrelated images to finish. */
-export const createEventRewardWorker = () => {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<iframe name="${WORKER_NAME}" hidden></iframe>`
-  );
-  const frame = /** @type {HTMLIFrameElement} */ (
-    document.body.lastElementChild
-  );
-  let nextRequest = 0;
-
-  /** @param {() => void} action @returns {Promise<Document>} */
-  const wait = async (action) => {
-    const delay = Math.max(0, nextRequest - Date.now());
-    if (delay) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-    nextRequest = Date.now() + 250;
-    return new Promise((resolve, reject) => {
-      const previous = frame.contentDocument;
-      const timer = setTimeout(
-        () =>
-          finish(
-            new Error(
-              "Форум не ответил. Проверьте, сохранились ли изменения, и попробуйте ещё раз."
-            )
-          ),
-        45000
-      );
-      const poll = setInterval(ready, 50);
-      /** @param {Error} [error] */
-      function finish(error) {
-        clearTimeout(timer);
-        clearInterval(poll);
-        frame.removeEventListener("load", ready);
-        if (error) {
-          reject(error);
-        } else {
-          resolve(/** @type {Document} */ (frame.contentDocument));
-        }
-      }
-      function ready() {
-        try {
-          const doc = frame.contentDocument;
-          if (!doc || doc === previous || doc.URL === "about:blank") {
-            return;
-          }
-          const navigation =
-            /** @type {PerformanceNavigationTiming | undefined} */ (
-              frame.contentWindow?.performance.getEntriesByType("navigation")[0]
-            );
-          if (
-            doc.readyState !== "complete" &&
-            !navigation?.domContentLoadedEventEnd
-          ) {
-            return;
-          }
-          if (
-            navigation?.responseStatus === 429 ||
-            (navigation?.responseStatus || 0) >= 500
-          ) {
-            finish(
-              new Error(
-                "Форум не ответил. Проверьте, сохранились ли изменения, и попробуйте ещё раз."
-              )
-            );
-            return;
-          }
-          finish();
-        } catch {
-          finish(new Error("Не получилось открыть страницу форума."));
-        }
-      }
-      frame.addEventListener("load", ready);
-      try {
-        action();
-      } catch (error) {
-        finish(
-          error instanceof Error
-            ? error
-            : new Error("Не получилось открыть страницу форума.")
-        );
-      }
-    });
-  };
-  /** @param {string} path */
-  const load = (path) => {
-    return wait(() => {
-      frame.src = path;
-    });
-  };
-  /** @param {HTMLFormElement} form @param {HTMLInputElement | HTMLButtonElement} button @param {Record<string, string>} values */
-  const submit = async (form, button, values) => {
-    form.target = WORKER_NAME;
-    /** @param {FormDataEvent} event */
-    const setValues = (event) => {
-      for (const [name, value] of Object.entries(values)) {
-        event.formData.set(name, value);
-      }
-    };
-    form.addEventListener("formdata", setValues);
-    try {
-      return await wait(() => form.requestSubmit(button));
-    } finally {
-      form.removeEventListener("formdata", setValues);
-    }
-  };
-  return { load, submit, close: () => frame.remove() };
-};
-
 /** @typedef {{index:number, quantity:number}} EventSelection */
-/** @typedef {{address:string, before:string, after:string, rewards:EventReward[], selection:EventSelection[], verified?:boolean}} IssueRecord */
+/** @typedef {{address:string, original?:string, before:string, after:string, rewards:EventReward[], selection:EventSelection[], verified?:boolean}} IssueRecord */
 
 /** @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} input */
 const normalized = (input) => input.value.replace(/\r\n?/g, "\n");
@@ -275,6 +174,8 @@ const isIssued = (message) =>
   /^\s*\[spoiler\s*=\s*["']?выдано["']?\][\s\S]*\[\/spoiler\]\s*$/i.test(
     message
   );
+/** @param {string} message */
+const markIssued = (message) => `[spoiler="Выдано"]\n${message}\n[/spoiler]`;
 /** @param {Document} doc @param {string} selector @param {string} field @param {string} submit */
 const editingForm = (doc, selector, field, submit) => {
   try {
@@ -294,7 +195,46 @@ export const eventRewardKey = (id) => `event-reward:${id}`;
 export const readEventReward = (id) =>
   JSON.parse(localStorage.getItem(eventRewardKey(id)) || "null");
 
-/** Issue the selected rewards and mark the post. A local record makes same-browser retries safe.
+const collectionChanged =
+  "Коллекция изменилась. Проверьте, есть ли в ней награда.";
+let nextWrite = 0;
+
+const waitForWrite = async () => {
+  const delay = nextWrite - Date.now();
+  if (delay > 0) {
+    await sleep(delay);
+  }
+};
+
+/** @param {string} text */
+const checkLength = (text) => {
+  if (text.replace(/\r?\n/g, "\r\n").length >= 64000) {
+    throw new Error(
+      "После изменения текст слишком длинный. Проверьте его вручную."
+    );
+  }
+};
+
+/** Only a clean submission with no forum error is eligible for a single retry.
+ * @param {Document} response @param {FormData | undefined} data @param {IssueRecord} record
+ */
+const canRetry = (response, data, record) => {
+  const navigation = /** @type {PerformanceNavigationTiming | undefined} */ (
+    response.defaultView?.performance.getEntriesByType("navigation")[0]
+  );
+  return (
+    response.location.pathname === "/admin_pages.php" &&
+    (navigation?.responseStatus || 0) < 400 &&
+    !response.querySelector(
+      "#pun-admain .error, .error .container, #pun-error, .alert-danger, [role=alert], #pun-info, #pun-message .container"
+    ) &&
+    data?.get("name") === record.address &&
+    data.has("save") &&
+    String(data.get("content")).replace(/\r\n?/g, "\n") === record.after
+  );
+};
+
+/** Issue one post's rewards, resuming from the last confirmed forum state.
  * @param {number} postId @param {string} address @param {EventReward[]} rewards @param {EventSelection[]} selection
  */
 export const issueEventRewards = async (
@@ -312,69 +252,141 @@ export const issueEventRewards = async (
   ) {
     throw new Error("Награды изменились. Проверьте коллекцию вручную.");
   }
-  const worker = createEventRewardWorker();
-  const url = `/admin_pages.php?edit_page=${encodeURIComponent(address)}`;
+
+  const worker = createIframe({ waitForImages: false, requestInterval: 250 });
+  const editPost = async () => {
+    const doc = await worker.load(`/edit.php?id=${postId}&_=${Date.now()}`);
+    if (
+      doc.location.pathname !== "/edit.php" ||
+      new URL(doc.URL).searchParams.get("id") !== String(postId)
+    ) {
+      throw new Error("Открылась другая заявка. Проверьте сообщение.");
+    }
+
+    return editingForm(doc, "form#post", "req_message", "submit");
+  };
+  const collection = async () => {
+    const doc = await worker.load(
+      `/admin_pages.php?edit_page=${encodeURIComponent(address)}&_=${Date.now()}`
+    );
+    const page = editingForm(doc, "form#editpage", "content", "save");
+    if (getField(page.form, "name").value !== address) {
+      throw new Error("Адрес личной страницы не совпал.");
+    }
+
+    return page;
+  };
+
+  /** @param {ReturnType<typeof editingForm>} editor @param {string} text */
+  const save = async ({ form, field, submit }, text) => {
+    field.value = text;
+    try {
+      return await worker.submit(form, submit, { [field.name]: text });
+    } finally {
+      nextWrite = Date.now() + 3000;
+    }
+  };
+
   try {
-    const collection = async () => {
-      const page = editingForm(
-        await worker.load(url),
-        "form#editpage",
-        "content",
-        "save"
-      );
-      return page;
-    };
-    if (!record?.verified) {
-      let page = await collection();
-      if (!record) {
-        const before = page.field.value;
-        const after = addEventRewards(before, rewards);
-        record = { address, before, after, rewards, selection };
-        localStorage.setItem(key, JSON.stringify(record));
+    await waitForWrite();
+    // A stale tab may still show the button after another admin issued the post.
+    const original = normalized((await editPost()).field);
+    if (isIssued(original)) {
+      if (
+        record?.verified &&
+        record.original !== undefined &&
+        original === markIssued(record.original)
+      ) {
+        localStorage.removeItem(key);
+        return;
       }
-      if (page.field.value === record.before) {
-        page.field.value = record.after;
-        await worker.submit(page.form, page.submit, {
-          content: record.after
-        });
-        page = await collection();
-      }
-      if (page.field.value !== record.after) {
-        throw new Error(
-          "Не получилось проверить, сохранилась ли коллекция. Проверьте её вручную."
-        );
-      }
-      record.verified = true;
+
+      throw new Error("Уже выдано. Обновите страницу.");
+    }
+    if (record?.original !== undefined && record.original !== original) {
+      throw new Error("Заявка изменилась. Проверьте её вручную.");
+    }
+    const marked = markIssued(original);
+    checkLength(marked);
+    let page = await collection();
+    if (!record) {
+      const before = normalized(page.field);
+      record = {
+        address,
+        original,
+        before,
+        after: addEventRewards(before, rewards),
+        rewards,
+        selection
+      };
+      checkLength(record.after);
       localStorage.setItem(key, JSON.stringify(record));
     }
 
-    try {
-      const edit = async () =>
-        editingForm(
-          await worker.load(`/edit.php?id=${postId}`),
-          "form#post",
-          "req_message",
-          "submit"
-        );
-      let post = await edit();
-      const original = normalized(post.field);
-      if (!isIssued(original)) {
-        const updated = `[spoiler="Выдано"]\n${original}\n[/spoiler]`;
-        post.field.value = updated;
-        await worker.submit(post.form, post.submit, {
-          req_message: updated
-        });
-        post = await edit();
-        if (!isIssued(normalized(post.field))) {
-          throw new Error();
-        }
+    for (
+      let attempt = 0;
+      attempt < 2 && normalized(page.field) !== record.after;
+      attempt++
+    ) {
+      if (record.verified || normalized(page.field) !== record.before) {
+        throw new Error(collectionChanged);
       }
-      localStorage.removeItem(key);
+      /** @type {FormData | undefined} */
+      let submitted;
+      page.form.addEventListener(
+        "formdata",
+        ({ formData }) => {
+          submitted = formData;
+        },
+        { once: true }
+      );
+      const response = await save(page, record.after);
+      const retry = attempt === 0 && canRetry(response, submitted, record);
+      page = await collection();
+      if (normalized(page.field) !== record.before) {
+        break;
+      }
+      if (!retry) {
+        throw new Error("Награда не сохранилась. Проверьте коллекцию вручную.");
+      }
+
+      // A delayed save can become visible during the pause.
+      await sleep(4000);
+      if (normalized((await editPost()).field) !== original) {
+        throw new Error("Заявка изменилась. Проверьте её вручную.");
+      }
+      page = await collection();
+    }
+    if (normalized(page.field) !== record.after) {
+      throw new Error(collectionChanged);
+    }
+    record.verified = true;
+    record.original = original;
+    localStorage.setItem(key, JSON.stringify(record));
+
+    let current;
+    try {
+      await waitForWrite();
+      const post = await editPost();
+      current = normalized(post.field);
+      if (current === original) {
+        await save(post, marked);
+        current = normalized((await editPost()).field);
+      }
+      if (current === original) {
+        throw new Error();
+      }
     } catch {
       throw new Error(
         "Награды уже в коллекции, но отметить сообщение не получилось. Попробуйте ещё раз в этом браузере."
       );
     }
+    if (current !== marked) {
+      throw new Error(
+        "Награды уже в коллекции, но заявка изменилась. Проверьте её вручную."
+      );
+    }
+    localStorage.removeItem(key);
   } finally {
     worker.close();
   }
